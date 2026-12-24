@@ -10,11 +10,19 @@ import { STAGES } from './home';
 export function Subjects({ stage }: { stage?: string }) {
   const { t, lang, user } = useApp();
   const n = Number(stage) || user?.stage_id || 1;
-  const q = useData(() => db.list('subjects', { stage_id: `eq.${n}`, published: 'is.true', order: 'sort_order.asc,name.asc' }), [n]);
+  const q = useData(() => db.list('subjects', { stage_id: `eq.${n}`, published: 'is.true', order: 'course.asc,sort_order.asc,name.asc' }), [n]);
   return (
-    <Page title={t('Academic subjects', 'المواد الدراسية')} sub={t('Sample subjects until the official curriculum is added.', 'مواد نموذجية لحين إضافة المنهج الرسمي.')}>
+    <Page title={t('Academic subjects', 'المواد الدراسية')} sub={t('Subjects, videos and free books by course.', 'المواد والمحاضرات والكتب المجانية حسب الكورس.')}>
       <Tabs items={STAGES.map(([i, en, ar]) => [String(i), t(en, ar)])} value={String(n)} onChange={(v) => go(`/subjects/${v}`)} />
-      <Load q={q}>{(rows) => <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{rows.map((s) => <a key={s.id} href={`#/subject/${s.id}`} className="card card-hover"><span className="icon-box mb-3"><LuBookOpen /></span><h2 className="font-bold" dir="auto">{lang === 'ar' && s.name_ar ? s.name_ar : s.name}</h2><p className="mt-1 text-sm text-muted" dir="auto">{s.description}</p></a>)}</div>}</Load>
+      <Load q={q}>{(rows) => <>{[1, 2].map((c) => {
+        const list = rows.filter((s) => s.course === c);
+        return (
+          <section key={c} className="mb-8">
+            <h2 className="mb-3 text-xl font-extrabold">{c === 1 ? t('First course', 'الكورس الأول') : t('Second course', 'الكورس الثاني')}</h2>
+            {list.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{list.map((s) => <a key={s.id} href={`#/subject/${s.id}`} className="card card-hover"><span className="icon-box mb-3"><LuBookOpen /></span><h3 className="font-bold" dir="auto">{lang === 'ar' && s.name_ar ? s.name_ar : s.name}</h3><p className="mt-1 text-sm text-muted" dir="auto">{s.description}</p></a>)}</div> : <Empty />}
+          </section>
+        );
+      })}</>}</Load>
     </Page>
   );
 }
