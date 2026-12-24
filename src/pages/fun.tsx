@@ -5,6 +5,8 @@ import { db } from '../lib/supabase';
 import { Load, Page, Tabs, Field, Form, useData, when, NeedLogin, Empty } from '../components/ui';
 import { go } from '../lib/router';
 
+import Games from './games';
+
 const BADGES: [string, string, string, string, (s: any) => boolean][] = [
   ['First quiz', 'أول اختبار', 'Finish one quiz', 'أكمل اختباراً واحداً', (s) => s.quizzes >= 1],
   ['Full mark', 'الدرجة الكاملة', 'Score 100% in a quiz', 'خذ 100% في اختبار', (s) => s.perfect >= 1],
@@ -120,8 +122,8 @@ export default function Fun({ tab = 'points' }: { tab?: string }) {
   const { t } = useApp();
   return (
     <Page title={t('Student zone', 'زاوية الطلبة')} sub={t('Challenges, revision cards and advice.', 'تحديات وبطاقات مراجعة ونصائح.')}>
-      <Tabs items={[['points', t('My points', 'نقاطي')], ['challenge', t('Weekly challenge', 'تحدي الأسبوع')], ['cards', t('Flashcards', 'بطاقات المراجعة')], ['guide', t('New student guide', 'دليل الطالب الجديد')]]} value={tab} onChange={(v) => go(`/fun/${v}`)} />
-      {tab === 'cards' ? <Cards /> : tab === 'guide' ? <Guide /> : tab === 'challenge' ? <NeedLogin><Challenges /></NeedLogin> : <NeedLogin><Points /></NeedLogin>}
+      <Tabs items={[['points', t('My points', 'نقاطي')], ['games', t('Games', 'ألعاب')], ['challenge', t('Weekly challenge', 'تحدي الأسبوع')], ['cards', t('Flashcards', 'بطاقات المراجعة')], ['guide', t('New student guide', 'دليل الطالب الجديد')]]} value={tab} onChange={(v) => go(`/fun/${v}`)} />
+      {tab === 'games' ? <Games /> : tab === 'cards' ? <Cards /> : tab === 'guide' ? <Guide /> : tab === 'challenge' ? <NeedLogin><Challenges /></NeedLogin> : <NeedLogin><Points /></NeedLogin>}
     </Page>
   );
 }
