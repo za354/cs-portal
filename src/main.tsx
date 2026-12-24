@@ -8,6 +8,7 @@ import Home from './pages/home';
 import { Subjects, Subject, Library, Search, Academy } from './pages/learn';
 import { Quizzes, TakeQuiz } from './pages/quiz';
 import { Projects, News, Notifications, useNotifications } from './pages/community';
+import Fun from './pages/fun';
 import Planner from './pages/planner';
 import { Career, Support, About } from './pages/info';
 import { Login, Reset, Dashboard } from './pages/account';
@@ -30,6 +31,7 @@ function App() {
       case 'quiz': return <TakeQuiz key={id} id={id} />;
       case 'projects': return <Projects />;
       case 'news': return <News />;
+      case 'fun': return <Fun tab={id} />;
       case 'planner': return <Planner />;
       case 'career': return <Career />;
       case 'support': return <Support />;

@@ -3,6 +3,7 @@ import { LuTrash2, LuPencil, LuTriangleAlert } from 'react-icons/lu';
 import { useApp } from '../lib/app';
 import { db } from '../lib/supabase';
 import { Load, Page, Tabs, Field, Form, useData, Empty, when, NeedLogin } from '../components/ui';
+import { Pomodoro } from '../components/pomodoro';
 
 const DAYS: [string, string][] = [['Sunday', 'الأحد'], ['Monday', 'الإثنين'], ['Tuesday', 'الثلاثاء'], ['Wednesday', 'الأربعاء'], ['Thursday', 'الخميس'], ['Friday', 'الجمعة'], ['Saturday', 'السبت']];
 export const dueSoon = (rows: any[]) => rows.filter((r) => !r.done && r.due_at && new Date(r.due_at).getTime() - Date.now() < 72 * 3600e3);
@@ -34,6 +35,7 @@ function Inner() {
   );
   return (
     <Page title={t('Study planner', 'منظّم الدراسة')} sub={t('Private to your account. Reminders appear here and on your dashboard.', 'خاص بحسابك. تظهر التذكيرات هنا وفي لوحتك.')}>
+      <Pomodoro />
       <DeadlineAlert rows={q.data ?? []} />
       <Tabs items={[['study', t('Weekly plan', 'الخطة الأسبوعية')], ['exam', t('Exams', 'الامتحانات')], ['assignment', t('Assignments', 'الواجبات')], ['task', t('Tasks', 'المهام')], ['note', t('Notes', 'ملاحظات')]]} value={tab} onChange={(v) => { setTab(v); setEdit(null); }} />
       <Form key={tab + (edit?.id ?? '')} className="card mb-4" submit={edit ? t('Save changes', 'حفظ التغييرات') : t('Add', 'إضافة')} onSubmit={async (f, el) => {

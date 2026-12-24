@@ -16,7 +16,7 @@ function Crud({ spec }: { spec: Spec }) {
   const [edit, setEdit] = useState<any>(null);
   const [find, setFind] = useState('');
   const q = useData(() => db.list(spec.table, { order: spec.order, limit: 1000 }), [spec.table]);
-  const label = (r: any) => r.title ?? r.name ?? r.prompt;
+  const label = (r: any) => r.title ?? r.name ?? r.prompt ?? r.front;
   async function remove(r: any) {
     if (!confirm(`${t('Delete', 'حذف')} “${label(r)}”?`)) return;
     try {
@@ -76,7 +76,7 @@ function Crud({ spec }: { spec: Spec }) {
 function Managed({ name }: { name: string }) {
   const { t } = useApp();
   const refs = useData(async () => {
-    const [subjects, quizzes, paths] = await Promise.all([db.list('subjects', { order: 'name.asc' }), db.list('quizzes'), db.list('learning_paths', { order: 'sort_order.asc' })]);
+    const [subjects, quizzes, paths] = await Promise.all([db.list('subjects', { order: 'name.asc' }), name === 'questions' ? db.list('quizzes') : Promise.resolve([] as any[]), name === 'items' ? db.list('learning_paths', { order: 'sort_order.asc' }) : Promise.resolve([] as any[])]);
     return { subjects, quizzes, paths };
   }, [name]);
   return (
@@ -95,6 +95,8 @@ function Managed({ name }: { name: string }) {
         items: { table: 'path_items', title: t('Path item', 'عنصر مسار'), order: 'path_id.asc,sort_order.asc', cols: [title, desc, { key: 'path_id', label: ['Path', 'المسار'], type: 'select', options: paths.map((p) => [p.id, p.title]), required: true }, { key: 'level', label: ['Level', 'المستوى'], type: 'select', options: [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']], required: true }, { key: 'kind', label: ['Kind', 'النوع'], type: 'select', options: [['video', 'Video'], ['resource', 'Resource'], ['exercise', 'Exercise'], ['project', 'Project']], required: true }, url, order] },
         quizzes: { table: 'quizzes', title: t('Quiz', 'اختبار'), order: 'title.asc', cols: [title, { key: 'subject_id', label: ['Subject', 'المادة'], type: 'select', options: subs, required: true }, { key: 'duration_minutes', label: ['Minutes', 'الدقائق'], type: 'number', def: 5, required: true }, { key: 'question_count', label: ['Questions per attempt', 'عدد الأسئلة'], type: 'number', def: 5, required: true }, pub] },
         questions: { table: 'questions', title: t('Question', 'سؤال'), order: 'quiz_id.asc', cols: [{ key: 'quiz_id', label: ['Quiz', 'الاختبار'], type: 'select', options: quizzes.map((z) => [z.id, z.title]), required: true }, { key: 'prompt', label: ['Question', 'السؤال'], type: 'area', required: true }, { key: 'options', label: ['Choices (one per line)', 'الخيارات (كل خيار في سطر)'], type: 'options', required: true }, { key: 'correct_index', label: ['Correct choice number (1, 2…)', 'رقم الإجابة الصحيحة'], type: 'number', def: 1, required: true }, { key: 'explanation', label: ['Explanation', 'التوضيح'], type: 'area' }] },
+        cards: { table: 'flashcards', title: t('Flashcard', 'بطاقة'), order: 'subject_id.asc', cols: [{ key: 'subject_id', label: ['Subject', 'المادة'], type: 'select', options: subs, required: true }, { key: 'front', label: ['Question', 'السؤال'], type: 'area', required: true }, { key: 'back', label: ['Answer', 'الجواب'], type: 'area', required: true }, pub] },
+        challenges: { table: 'challenges', title: t('Challenge', 'تحدي'), order: 'ends_on.desc', cols: [title, { key: 'body', label: ['Text', 'النص'], type: 'area' }, { key: 'ends_on', label: ['Last day', 'آخر يوم'], type: 'date', required: true }, pub] },
         announcements: { table: 'announcements', title: t('Announcement', 'إعلان'), order: 'created_at.desc', cols: [title, { key: 'body', label: ['Text', 'النص'], type: 'area' }, { key: 'category', label: ['Category', 'التصنيف'], type: 'select', options: Object.entries(NEWS_CATS).map(([k, v]) => [k, t(...v)]), required: true }, { key: 'event_date', label: ['Event date', 'تاريخ الفعالية'], type: 'date' }, { key: 'important', label: ['Important', 'مهم'], type: 'check' }, pub] },
       };
       return <Crud key={name} spec={specs[name]} />;
@@ -142,6 +144,19 @@ function Feedback() {
     <div className="mt-2 flex gap-2">{f.status === 'new' && <button className="btn-ghost" onClick={() => act(db.update('feedback', { id: `eq.${f.id}` }, { status: 'resolved' }))}><LuCheck />{t('Mark resolved', 'تمت المعالجة')}</button>}<button className="icon-btn" aria-label={t('Delete', 'حذف')} onClick={() => confirm(t('Delete?', 'حذف؟')) && act(db.remove('feedback', { id: `eq.${f.id}` }))}><LuTrash2 /></button></div></article>)}</div>}</Load>;
 }
 
+function Submissions({ table }: { table: 'challenge_answers' | 'tips' }) {
+  const { t, toast } = useApp();
+  const answers = table === 'challenge_answers';
+  const q = useData(async () => ({ rows: await db.list(table, { order: 'created_at.desc', limit: 500 }), ch: answers ? await db.list('challenges') : [] }), [table]);
+  const set = async (id: string, status: string) => { try { await db.update(table, { id: `eq.${id}` }, { status }); q.reload(); } catch (e: any) { toast(e.message, true); } };
+  const [yes, no] = answers ? ['correct', 'wrong'] : ['approved', 'rejected'];
+  return <Load q={q}>{({ rows, ch }) => rows.length ? <div className="space-y-3">{[...rows].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending')).map((r) => <article key={r.id} className="card">
+    <p className="text-xs font-bold text-primary">{r.status} · {r.author_name}{answers && ` · ${ch.find((c: any) => c.id === r.challenge_id)?.title ?? ''}`}</p>
+    {answers ? <pre className="overflow-x-auto whitespace-pre-wrap text-sm" dir="auto">{r.answer}</pre> : <p className="whitespace-pre-line" dir="auto">{r.body}</p>}
+    <div className="mt-2 flex gap-2">{r.status !== yes && <button className="btn" onClick={() => set(r.id, yes)}><LuCheck />{answers ? t('Correct', 'صحيحة') : t('Approve', 'قبول')}</button>}{r.status !== no && <button className="btn-ghost" onClick={() => set(r.id, no)}><LuX />{answers ? t('Wrong', 'خاطئة') : t('Reject', 'رفض')}</button>}</div>
+  </article>)}</div> : <Empty />}</Load>;
+}
+
 export default function Admin({ tab }: { tab?: string }) { return <NeedLogin><Panel tab={tab} /></NeedLogin>; }
 function Panel({ tab }: { tab?: string }) {
   const { t, user } = useApp();
@@ -151,13 +166,14 @@ function Panel({ tab }: { tab?: string }) {
     ['overview', 'Overview', 'نظرة عامة', true], ['users', 'Users', 'المستخدمون', true], ['subjects', 'Subjects', 'المواد', false], ['resources', 'Files & materials', 'الملفات والموارد', false],
     ['paths', 'Learning paths', 'المسارات', false], ['items', 'Path items', 'عناصر المسارات', false], ['quizzes', 'Quizzes', 'الاختبارات', true], ['questions', 'Questions', 'الأسئلة', true],
     ['projects', 'Project approval', 'المشاريع', true], ['announcements', 'Announcements', 'الإعلانات', true], ['feedback', 'Feedback', 'الرسائل', true],
+    ['cards', 'Flashcards', 'بطاقات المراجعة', false], ['challenges', 'Challenges', 'التحديات', false], ['answers', 'Challenge answers', 'إجابات التحدي', false], ['tips', 'Student advice', 'نصائح الطلبة', false],
   ];
   const tabs = all.filter((x) => admin || !x[3]);
   const cur = tabs.find((x) => x[0] === tab)?.[0] ?? tabs[0][0];
   return (
     <Page title={admin ? t('Admin dashboard', 'لوحة الإدارة') : t('Content editor', 'محرر المحتوى')}>
       <Tabs items={tabs.map(([k, en, ar]) => [k, t(en, ar)])} value={cur} onChange={(v) => go(`/admin/${v}`)} />
-      {cur === 'overview' ? <Overview /> : cur === 'users' ? <Users /> : cur === 'projects' ? <Review /> : cur === 'feedback' ? <Feedback /> : <Managed key={cur} name={cur} />}
+      {cur === 'overview' ? <Overview /> : cur === 'users' ? <Users /> : cur === 'projects' ? <Review /> : cur === 'feedback' ? <Feedback /> : cur === 'answers' ? <Submissions key={cur} table="challenge_answers" /> : cur === 'tips' ? <Submissions key={cur} table="tips" /> : <Managed key={cur} name={cur} />}
     </Page>
   );
 }

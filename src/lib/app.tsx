@@ -23,7 +23,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const s = getSession();
     if (!configured || !s) setUser(null);
     else {
-      try { setUser((await db.list<Profile>('profiles', { id: `eq.${s.user.id}` }))[0] ?? null); } catch { setUser(null); }
+      try { setUser((await db.list<Profile>('profiles', { id: `eq.${s.user.id}` }))[0] ?? null); db.rpc('my_stats').catch(() => {}); } catch { setUser(null); }
     }
     setReady(true);
   }, []);

@@ -11,7 +11,8 @@ export function Projects() {
   const { t, user, toast } = useApp();
   const [cat, setCat] = useState('');
   const [open, setOpen] = useState(false);
-  const q = useData(() => db.list('projects', { status: 'eq.approved', category: cat && `eq.${cat}`, order: 'created_at.desc' }), [cat]);
+  const [grad, setGrad] = useState(false);
+  const q = useData(() => db.list('projects', { status: 'eq.approved', category: cat && `eq.${cat}`, graduation: grad ? 'is.true' : undefined, order: 'created_at.desc' }), [cat, grad]);
   const mine = useData(async () => (user ? db.list('projects', { user_id: `eq.${user.id}`, order: 'created_at.desc' }) : []), [user?.id]);
   const states: Record<string, string> = { pending: t('Waiting for review', 'بانتظار المراجعة'), approved: t('Approved', 'مقبول'), rejected: t('Rejected', 'مرفوض') };
   async function remove(p: any) {
@@ -24,15 +25,17 @@ export function Projects() {
       {open && user && <Form className="card mb-6" submit={t('Send for review', 'إرسال للمراجعة')} onSubmit={async (f, el) => {
         const file = f.get('shot') as File;
         const screenshot_path = file?.size ? await storage.upload('screenshots', file, user.id) : null;
-        await db.insert('projects', { title: f.get('title'), description: f.get('description'), category: f.get('category'), github_url: f.get('github') || null, screenshot_path });
+        await db.insert('projects', { title: f.get('title'), description: f.get('description'), category: f.get('category'), ...(f.get('grad') === 'on' ? { graduation: true } : {}), github_url: f.get('github') || null, screenshot_path });
         el.reset(); setOpen(false); mine.reload(); toast(t('Submitted. An administrator will review it.', 'تم الإرسال وسيراجعه المشرف.'));
       }}>
         <Field label={t('Project title', 'عنوان المشروع')}><input name="title" className="input" required minLength={3} maxLength={120} /></Field>
         <Field label={t('Description (at least 20 characters)', 'الوصف (20 حرفاً على الأقل)')}><textarea name="description" className="input" rows={4} required minLength={20} maxLength={3000} /></Field>
         <Field label={t('Category', 'التصنيف')}><select name="category" className="input">{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="grad" />{t('This is a graduation project', 'هذا مشروع تخرج')}</label>
         <Field label={t('GitHub link (optional)', 'رابط GitHub (اختياري)')}><input name="github" type="url" className="input" pattern="https://github\.com/.+" placeholder="https://github.com/…" dir="ltr" /></Field>
         <Field label={t('Screenshot (PNG/JPG/WebP, max 3 MB)', 'صورة للمشروع (بحد 3 ميغابايت)')}><input name="shot" type="file" accept="image/png,image/jpeg,image/webp" className="input" /></Field>
       </Form>}
+      <Tabs items={[['all', t('All projects', 'كل المشاريع')], ['grad', t('🎓 Graduation showcase', '🎓 معرض التخرج')]]} value={grad ? 'grad' : 'all'} onChange={(v) => setGrad(v === 'grad')} />
       <Tabs items={[['', t('All', 'الكل')], ...CATEGORIES.map((c) => [c, c] as [string, string])]} value={cat} onChange={setCat} />
       <Load q={q} empty={t('No published projects yet. Be the first!', 'لا توجد مشاريع منشورة بعد. كن الأول!')}>{(rows) => <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{rows.map((p) => <article key={p.id} className="card card-hover">
         {p.screenshot_path && <img src={storage.url('screenshots', p.screenshot_path)} alt={p.title} loading="lazy" className="mb-3 aspect-video w-full rounded-xl object-cover" />}

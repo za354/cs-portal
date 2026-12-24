@@ -6,7 +6,7 @@ import { go } from '../lib/router';
 
 export const NAV: [string, string, string][] = [
   ['', 'Home', 'الرئيسية'], ['subjects', 'Subjects', 'المواد'], ['academy', 'Academy', 'الأكاديمية'], ['library', 'Library', 'المكتبة'],
-  ['quizzes', 'Quizzes', 'الاختبارات'], ['projects', 'Projects', 'المشاريع'], ['news', 'News', 'الأخبار'], ['planner', 'Planner', 'المنظّم'],
+  ['quizzes', 'Quizzes', 'الاختبارات'], ['projects', 'Projects', 'المشاريع'], ['news', 'News', 'الأخبار'], ['planner', 'Planner', 'المنظّم'], ['fun', 'Zone', 'الزاوية'],
   ['career', 'Careers', 'المهن'], ['support', 'Support', 'الدعم'], ['about', 'About', 'حول'],
 ];
 export const Logo = () => (
