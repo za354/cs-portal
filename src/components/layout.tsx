@@ -3,12 +3,15 @@ import { LuMenu, LuX, LuMoon, LuSun, LuSearch, LuBell, LuUser, LuCodeXml, LuLang
 import { useApp } from '../lib/app';
 import { configured, db, term } from '../lib/supabase';
 import { go } from '../lib/router';
+import { useFocus } from '../lib/focus';
 
 export const NAV: [string, string, string][] = [
   ['', 'Home', 'الرئيسية'], ['subjects', 'Subjects', 'المواد'], ['academy', 'Academy', 'الأكاديمية'], ['library', 'Library', 'المكتبة'],
   ['quizzes', 'Quizzes', 'الاختبارات'], ['projects', 'Projects', 'المشاريع'], ['news', 'News', 'الأخبار'], ['planner', 'Planner', 'المنظّم'], ['fun', 'Zone', 'الزاوية'],
   ['career', 'Careers', 'المهن'], ['support', 'Support', 'الدعم'], ['about', 'About', 'حول'],
 ];
+const FOCUS_NAV: [string, string, string][] = [['academy', 'Roadmap', 'الرود ماب'], ['about', 'About', 'حول']];
+
 export const Logo = () => (
   <a href="#/" className="flex items-center gap-2 shrink-0"><span className="grid size-9 place-items-center rounded-xl bg-linear-to-br from-primary to-cyan text-white"><LuCodeXml /></span><span className="font-extrabold text-lg whitespace-nowrap" dir="ltr">CS Portal</span></a>
 );
@@ -45,23 +48,24 @@ function SearchBox() {
 export function Header({ page, unread }: { page: string; unread: number }) {
   const { t, user, dark, toggleDark, toggleLang, lang } = useApp();
   const [open, setOpen] = useState(false);
+  const focused = useFocus();
   useEffect(() => setOpen(false), [page]);
-  const links = NAV.map(([p, en, ar]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined} className={`nav ${page === p ? 'nav-on' : ''}`}>{t(en, ar)}</a>);
+  const links = (focused ? FOCUS_NAV : NAV).map(([p, en, ar]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined} className={`nav ${page === p ? 'nav-on' : ''}`}>{t(en, ar)}</a>);
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-1 px-3 py-2">
-        <button className="icon-btn lg:hidden" aria-label={t('Menu', 'القائمة')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <LuX /> : <LuMenu />}</button>
+        <button className="icon-btn" aria-label={t('Menu', 'القائمة')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <LuX /> : <LuMenu />}</button>
         <Logo />
-        <div className="hidden md:block mx-4 flex-1"><SearchBox /></div>
         <div className="ms-auto flex items-center">
           <button className="icon-btn" onClick={toggleLang} aria-label={lang === 'en' ? 'العربية' : 'English'}><LuLanguages /></button>
           <button className="icon-btn" onClick={toggleDark} aria-label={t('Toggle dark mode', 'الوضع الليلي')}>{dark ? <LuSun /> : <LuMoon />}</button>
-          <a className="icon-btn relative" href="#/notifications" aria-label={`${t('Notifications', 'الإشعارات')} (${unread})`}><LuBell />{unread > 0 && <span className="absolute top-0 end-0 min-w-4 rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{unread}</span>}</a>
           <a className="icon-btn" href={user ? '#/dashboard' : '#/login'} aria-label={user ? t('My dashboard', 'لوحتي') : t('Sign in', 'تسجيل الدخول')}><LuUser /></a>
         </div>
       </div>
-      <nav className="mx-auto hidden max-w-6xl gap-1 px-3 pb-2 lg:flex">{links}</nav>
-      {open && <div className="lg:hidden border-t border-line p-3 space-y-3 max-h-[75vh] overflow-y-auto"><div className="md:hidden"><SearchBox /></div><nav className="grid grid-cols-2 gap-1">{links}</nav></div>}
+      {open && <div className="border-t border-line p-3 max-h-[75vh] overflow-y-auto"><div className="mx-auto max-w-md space-y-3">
+        {!focused && <SearchBox />}
+        <nav className="grid grid-cols-2 gap-1">{links}{!focused && <a href="#/notifications" className="nav">{t('Notifications', 'الإشعارات')}{unread > 0 && ` (${unread})`}</a>}</nav>
+      </div></div>}
     </header>
   );
 }
@@ -69,12 +73,9 @@ export function Header({ page, unread }: { page: string; unread: number }) {
 export function Footer() {
   const { t } = useApp();
   return (
-    <footer className="mt-12 bg-navy text-slate-300">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:grid-cols-3">
-        <div><p className="text-lg font-extrabold text-white">CS Portal</p><p className="text-sm">{t('Computer Science Department – Student Platform', 'قسم علوم الحاسوب – منصة الطلبة')}</p><p className="mt-2 text-sm text-cyan">Learn. Code. Innovate. Succeed.</p></div>
-        <nav className="grid grid-cols-2 gap-1 text-sm">{NAV.map(([p, en, ar]) => <a key={p} href={`#/${p}`} className="hover:text-white">{t(en, ar)}</a>)}</nav>
-        <div className="text-sm"><p className="font-bold text-white">Designed &amp; Developed by Zahraa Sameer</p><p className="mt-2">{t('An independent student initiative. Not an official university website.', 'مبادرة طلابية مستقلة، وليست موقعاً رسمياً للجامعة.')}</p></div>
-      </div>
+    <footer className="mt-12 border-t border-line px-4 py-6 text-center text-xs text-muted">
+      <p className="font-bold">Designed &amp; Developed by Zahraa Sameer</p>
+      <p className="mt-1">{t('An independent student initiative. Not an official university website.', 'مبادرة طلابية مستقلة، وليست موقعاً رسمياً للجامعة.')}</p>
     </footer>
   );
 }

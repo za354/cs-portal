@@ -3,12 +3,14 @@ import { AppProvider, useApp } from './lib/app';
 import { useRoute } from './lib/router';
 import { configured } from './lib/supabase';
 import { Header, Footer } from './components/layout';
+import { useFocus, FOCUS_PAGES } from './lib/focus';
 import { Page } from './components/ui';
-import Home from './pages/home';
+import Welcome from './pages/welcome';
 import { Subjects, Subject, Library, Search, Academy } from './pages/learn';
 import { Quizzes, TakeQuiz } from './pages/quiz';
 import { Projects, News, Notifications, useNotifications } from './pages/community';
 import Fun from './pages/fun';
+import { LessonPage } from './pages/lessons';
 import Planner from './pages/planner';
 import { Career, Support, About } from './pages/info';
 import { Login, Reset, Dashboard } from './pages/account';
@@ -19,11 +21,13 @@ function App() {
   const { t } = useApp();
   const [page = '', id] = parts;
   const notes = useNotifications();
+  const focused = useFocus();
   const view = () => {
+    if (focused && page && !FOCUS_PAGES.includes(page)) return <Academy />;
     switch (page) {
-      case '': return <Home />;
+      case '': return <Welcome />;
       case 'subjects': return <Subjects stage={id} />;
-      case 'subject': return <Subject id={id} />;
+      case 'subject': return parts[2] ? <LessonPage key={parts[2]} subjectId={id} n={Number(parts[2])} /> : <Subject id={id} />;
       case 'academy': return <Academy id={id} />;
       case 'library': return <Library />;
       case 'search': return <Search query={query.get('q') ?? ''} />;

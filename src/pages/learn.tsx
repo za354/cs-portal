@@ -1,3 +1,6 @@
+import { useFocus } from '../lib/focus';
+import { StageRoad } from './road';
+import { LessonList } from './lessons';
 import { useState } from 'react';
 import { LuBookOpen, LuCheck, LuExternalLink } from 'react-icons/lu';
 import { useApp } from '../lib/app';
@@ -45,7 +48,8 @@ export function Subject({ id }: { id: string }) {
       const shown = res.filter((r) => tab === 'all' || r.type === tab);
       const types = [...new Set(res.map((r) => r.type))];
       return (
-        <Page title={lang === 'ar' && s.name_ar ? s.name_ar : s.name} sub={s.description} actions={<a className="btn-ghost" href={`#/subjects/${s.stage_id}`}>{t('Back to stage', 'العودة للمرحلة')}</a>}>
+        <Page title={lang === 'ar' && s.name_ar ? s.name_ar : s.name} sub={s.description} actions={<a className="btn-ghost" href="#/academy">{t('Back to roadmap', 'العودة للرود ماب')}</a>}>
+          <LessonList subject={s} />
           <Tabs items={[['all', t('All', 'الكل')], ...types.map((k) => [k, t(...TYPES[k])] as [string, string])]} value={tab} onChange={setTab} />
           {shown.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{shown.map((r) => <ResourceCard key={r.id} r={r} fav={fav} />)}</div> : <Empty />}
           {quizzes.length > 0 && <><h2 className="mb-3 mt-8 text-xl font-extrabold">{t('Practice quizzes', 'اختبارات تدريبية')}</h2><div className="flex flex-wrap gap-2">{quizzes.map((z) => <a key={z.id} className="btn" href={`#/quiz/${z.id}`}>{z.title}</a>)}</div></>}
@@ -106,6 +110,7 @@ export function Search({ query }: { query: string }) {
 export function Academy({ id }: { id?: string }) {
   const { t, user, toast } = useApp();
   const [level, setLevel] = useState('beginner');
+  const focused = useFocus();
   const q = useData(async () => {
     const [paths, items, done] = await Promise.all([
       db.list('learning_paths', { order: 'sort_order.asc' }),
@@ -124,11 +129,17 @@ export function Academy({ id }: { id?: string }) {
   }
   const kinds: Record<string, string> = { video: t('Video', 'فيديو'), resource: t('Resource', 'مورد'), exercise: t('Exercise', 'تمرين'), project: t('Project', 'مشروع') };
   return (
-    <Load q={q}>{({ paths, items, done }) => {
+    <Load q={q}>{({ paths: every, items, done }) => {
+      // in focus mode only our own roadmaps (sort_order below zero) are listed
+      const own = every.filter((x) => x.sort_order < 0);
+      const paths = focused && own.length ? own : every;
       const pct = (pid: string) => { const all = items.filter((i) => i.path_id === pid); return all.length ? Math.round((100 * all.filter((i) => done.has(i.id)).length) / all.length) : 0; };
       const p = paths.find((x) => x.id === id);
       const Bar = ({ v }: { v: number }) => <div className="mt-3"><div className="h-2 rounded-full bg-line"><div className="h-2 rounded-full bg-linear-to-r from-primary to-cyan transition-all" style={{ width: `${v}%` }} /></div><p className="mt-1 text-xs text-muted">{v}% {t('complete', 'مكتمل')}</p></div>;
-      if (!p) return <Page title={t('Learning Academy', 'أكاديمية التعلم')} sub={t('Pick a path and track your progress.', 'اختر مساراً وتابع تقدّمك.')}><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{paths.map((x) => <a key={x.id} href={`#/academy/${x.id}`} className="card card-hover"><h2 className="text-lg font-bold" dir="ltr">{x.title}</h2><p className="text-sm text-muted" dir="auto">{x.description}</p><Bar v={pct(x.id)} /></a>)}</div></Page>;
+      if (!p) return <Page title={t('Roadmap', 'الرود ماب')} sub={t('Press a stage to see its subjects.', 'اضغط على المرحلة حتى تشوف موادها.')}>
+        <StageRoad paths={every} />
+        {!focused && <><h2 className="mb-3 mt-10 text-xl font-extrabold">{t('Learning paths', 'مسارات التعلم')}</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{paths.map((x) => <a key={x.id} href={`#/academy/${x.id}`} className="card card-hover"><h2 className="text-lg font-bold" dir="ltr">{x.title}</h2><p className="text-sm text-muted" dir="auto">{x.description}</p><Bar v={pct(x.id)} /></a>)}</div></>}
+      </Page>;
       const list = items.filter((i) => i.path_id === p.id && i.level === level);
       return (
         <Page title={p.title} sub={p.description} actions={<a className="btn-ghost" href="#/academy">{t('All paths', 'كل المسارات')}</a>}>
