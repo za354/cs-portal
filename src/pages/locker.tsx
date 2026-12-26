@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { LuDownload, LuLock, LuTrash2, LuUpload } from 'react-icons/lu';
+import { LuDownload, LuExternalLink, LuLink, LuLock, LuTrash2, LuUpload } from 'react-icons/lu';
 import { useApp } from '../lib/app';
 import { files } from '../lib/files';
+import { db } from '../lib/supabase';
 import { Load, useData } from '../components/ui';
 
 /** Files one student keeps for one subject, stored in this browser. */
@@ -50,13 +51,52 @@ function Files({ subjectId }: { subjectId: string }) {
   );
 }
 
+/** Links saved in the student's account, so they follow them to every device. */
+function Links({ subjectId }: { subjectId: string }) {
+  const { t, user, toast } = useApp();
+  const [title, setTitle] = useState('');
+  const [url, setUrl] = useState('');
+  const q = useData(() => db.list('my_links', { subject_id: `eq.${subjectId}`, order: 'created_at.desc' }), [subjectId, user!.id]);
+
+  async function add(e: { preventDefault(): void }) {
+    e.preventDefault();
+    const link = url.trim();
+    if (!/^https:\/\/\S+\.\S+/i.test(link)) return toast(t('Paste a link that starts with https://', 'الصق رابط يبدي بـ https://'), true);
+    try {
+      await db.insert('my_links', { subject_id: subjectId, title: title.trim().slice(0, 200) || link.slice(0, 200), url: link });
+      setTitle(''); setUrl(''); q.reload();
+    } catch (err: any) { toast(err.message, true); }
+  }
+  async function del(l: any) {
+    if (!confirm(`${t('Delete', 'حذف')} ${l.title}?`)) return;
+    try { await db.remove('my_links', { id: `eq.${l.id}` }); q.reload(); }
+    catch (err: any) { toast(err.message, true); }
+  }
+  return (
+    <div className="mt-6">
+      <h3 className="mb-1 flex items-center gap-2 font-extrabold"><LuLink />{t('My links', 'روابطي')}</h3>
+      <p className="mb-3 text-sm text-muted">{t('Saved in your account and shown on all your devices. Upload the file to your Google Drive, then paste its link here.', 'تنحفظ بحسابك وتظهر بكل أجهزتك. ارفع الملف على Google Drive مالتك والصق رابطه هنا.')}</p>
+      <form onSubmit={add} className="mb-3 flex flex-col gap-2 sm:flex-row">
+        <input className="input sm:w-1/3" aria-label={t('Link name', 'اسم الرابط')} placeholder={t('Name', 'الاسم')} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input className="input flex-1" dir="ltr" aria-label={t('Link', 'الرابط')} placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <button className="btn justify-center"><LuLink />{t('Save link', 'حفظ الرابط')}</button>
+      </form>
+      <Load q={q} empty={t('No saved links yet.', 'ما عندك روابط محفوظة بعد.')}>{(rows) => <ul className="space-y-2">{rows.map((l: any) => <li key={l.id} className="card flex items-center gap-2 py-2!">
+        <span className="min-w-0 flex-1 truncate font-semibold" dir="auto">{l.title}</span>
+        <a className="icon-btn" href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`${t('Open', 'فتح')} ${l.title}`}><LuExternalLink /></a>
+        <button className="icon-btn" aria-label={`${t('Delete', 'حذف')} ${l.title}`} onClick={() => del(l)}><LuTrash2 /></button>
+      </li>)}</ul>}</Load>
+    </div>
+  );
+}
+
 export function Locker({ subjectId }: { subjectId: string }) {
   const { t, user } = useApp();
   return (
     <section className="mb-8">
       <h2 className="mb-1 flex items-center gap-2 text-xl font-extrabold"><LuLock />{t('My locker', 'خزنتي')}</h2>
-      <p className="mb-3 text-sm text-muted">{t('Saved on this device only. They are not uploaded and do not appear on your other devices.', 'تنحفظ بهذا الجهاز بس. ما تنرفع للإنترنت وما تظهر بأجهزتك الثانية.')}</p>
-      {user ? <Files subjectId={subjectId} /> : <a className="btn" href="#/login">{t('Sign in to save files', 'سجّل الدخول حتى تحفظ ملفاتك')}</a>}
+      <p className="mb-3 text-sm text-muted">{t('Files are saved on this device only. Use links for anything you need on your other devices.', 'الملفات تنحفظ بهذا الجهاز بس. للي تريده بأجهزتك الثانية استخدم الروابط.')}</p>
+      {user ? <><Files subjectId={subjectId} /><Links subjectId={subjectId} /></> : <a className="btn" href="#/login">{t('Sign in to save files', 'سجّل الدخول حتى تحفظ ملفاتك')}</a>}
     </section>
   );
 }
