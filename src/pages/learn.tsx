@@ -1,6 +1,7 @@
 import { useFocus } from '../lib/focus';
 import { StageRoad } from './road';
 import { LessonList } from './lessons';
+import { Locker } from './locker';
 import { useState } from 'react';
 import { LuBookOpen, LuCheck, LuExternalLink } from 'react-icons/lu';
 import { useApp } from '../lib/app';
@@ -50,6 +51,7 @@ export function Subject({ id }: { id: string }) {
       return (
         <Page title={lang === 'ar' && s.name_ar ? s.name_ar : s.name} sub={s.description} actions={<a className="btn-ghost" href="#/academy">{t('Back to roadmap', 'العودة للرود ماب')}</a>}>
           <LessonList subject={s} />
+          <Locker subjectId={s.id} />
           <Tabs items={[['all', t('All', 'الكل')], ...types.map((k) => [k, t(...TYPES[k])] as [string, string])]} value={tab} onChange={setTab} />
           {shown.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{shown.map((r) => <ResourceCard key={r.id} r={r} fav={fav} />)}</div> : <Empty />}
           {quizzes.length > 0 && <><h2 className="mb-3 mt-8 text-xl font-extrabold">{t('Practice quizzes', 'اختبارات تدريبية')}</h2><div className="flex flex-wrap gap-2">{quizzes.map((z) => <a key={z.id} className="btn" href={`#/quiz/${z.id}`}>{z.title}</a>)}</div></>}
