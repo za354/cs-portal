@@ -2,6 +2,8 @@ import { useFocus } from '../lib/focus';
 import { StageRoad } from './road';
 import { LessonList } from './lessons';
 import { Locker } from './locker';
+import { CourseTabs } from './course';
+import { COURSES } from '../lib/courses';
 import { useState } from 'react';
 import { LuBookOpen, LuCheck, LuExternalLink } from 'react-icons/lu';
 import { useApp } from '../lib/app';
@@ -46,6 +48,13 @@ export function Subject({ id }: { id: string }) {
   const fav = useFavorites();
   return (
     <Load q={q}>{({ s, res, quizzes }) => {
+      const course = COURSES[s.name];
+      if (course) return (
+        <Page title={lang === 'ar' && s.name_ar ? s.name_ar : s.name} actions={<a className="btn-ghost" href="#/academy">{t('Back to roadmap', 'العودة للرود ماب')}</a>}>
+          <div className="mx-auto max-w-2xl"><CourseTabs key={s.id} subject={s} course={course} resources={res} />
+          {quizzes.length > 0 && <><h2 className="mb-3 mt-8 text-xl font-extrabold">{t('Practice quizzes', 'اختبارات تدريبية')}</h2><div className="flex flex-wrap gap-2">{quizzes.map((z) => <a key={z.id} className="btn" href={`#/quiz/${z.id}`}>{z.title}</a>)}</div></>}</div>
+        </Page>
+      );
       const shown = res.filter((r) => tab === 'all' || r.type === tab);
       const types = [...new Set(res.map((r) => r.type))];
       return (
